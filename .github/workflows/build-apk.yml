@@ -1,0 +1,63 @@
+name: Build Noor Social AI Android APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    name: Build Direct-Install Android APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Setup Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Accept Android SDK licenses
+        run: |
+          if [ -n "$ANDROID_HOME" ] && [ -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          fi
+
+      - name: Restore project signing keystore
+        run: base64 -d debug.keystore.base64 > debug.keystore
+
+      - name: Build Android APK
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk Noor-Social-AI.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Noor-Social-AI-APK
+          path: Noor-Social-AI.apk
+          retention-days: 30
+
+      - name: Publish direct APK download in GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view latest-apk >/dev/null 2>&1; then
+            gh release upload latest-apk Noor-Social-AI.apk --clobber
+          else
+            gh release create latest-apk Noor-Social-AI.apk \
+              --target "${{ github.sha }}" \
+              --title "Noor Social AI (Direct Android APK)" \
+              --notes "Download Noor-Social-AI.apk directly on your Android phone and tap to install." \
+              --prerelease
+          fi

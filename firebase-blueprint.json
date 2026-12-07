@@ -1,0 +1,207 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Creator studio workspace profile and automation preferences for @tradewithnoor111.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the workspace owner." },
+        "email": { "type": "string", "description": "Authenticated user email address." },
+        "displayName": { "type": "string", "description": "Creator display name." },
+        "instagramHandle": { "type": "string", "description": "Managed Instagram username (@tradewithnoor111)." },
+        "niche": { "type": "string", "description": "Content niche locked to trading & financial markets." },
+        "dailyPostTarget": { "type": "integer", "description": "Daily publishing target (default 2)." },
+        "automationPaused": { "type": "boolean", "description": "Whether automatic queue publishing is paused." },
+        "preferredLanguage": { "type": "string", "enum": ["ENGLISH", "HINDI", "ROMAN_HINDI"] },
+        "preferredVoiceGender": { "type": "string", "enum": ["FEMALE", "MALE"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": [
+        "userId",
+        "email",
+        "displayName",
+        "instagramHandle",
+        "niche",
+        "dailyPostTarget",
+        "automationPaused",
+        "preferredLanguage",
+        "preferredVoiceGender",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ContentItem": {
+      "title": "ContentItem",
+      "description": "AI-generated trading Reel, Post, Carousel, or Story item with scheduling and publishing metadata.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "contentType": { "type": "string", "enum": ["REEL", "POST", "CAROUSEL", "STORY"] },
+        "category": { "type": "string" },
+        "title": { "type": "string" },
+        "hook": { "type": "string" },
+        "scriptOrBody": { "type": "string" },
+        "visualDirection": { "type": "string" },
+        "slides": { "type": "array" },
+        "caption": { "type": "string" },
+        "hashtags": { "type": "array" },
+        "language": { "type": "string", "enum": ["ENGLISH", "HINDI", "ROMAN_HINDI"] },
+        "voiceGender": { "type": "string", "enum": ["FEMALE", "MALE"] },
+        "musicSuggestion": { "type": "string" },
+        "transitionStyle": { "type": "string" },
+        "coverTitle": { "type": "string" },
+        "ctaText": { "type": "string" },
+        "riskDisclaimer": { "type": "string" },
+        "status": { "type": "string", "enum": ["DRAFT", "APPROVED", "SCHEDULED", "PUBLISHING", "PUBLISHED", "FAILED", "PAUSED"] },
+        "scheduledEpochMs": { "type": "integer" },
+        "bestTimeLabel": { "type": "string" },
+        "renderedMediaPath": { "type": "string" },
+        "igContainerId": { "type": "string" },
+        "igMediaId": { "type": "string" },
+        "publishError": { "type": "string" },
+        "retryCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "contentType",
+        "category",
+        "title",
+        "hook",
+        "scriptOrBody",
+        "visualDirection",
+        "slides",
+        "caption",
+        "hashtags",
+        "language",
+        "voiceGender",
+        "musicSuggestion",
+        "transitionStyle",
+        "coverTitle",
+        "ctaText",
+        "riskDisclaimer",
+        "status",
+        "scheduledEpochMs",
+        "bestTimeLabel",
+        "retryCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BrandKit": {
+      "title": "BrandKit",
+      "description": "Consistent @tradewithnoor111 visual identity, colors, watermark, and disclaimer rules.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "brandName": { "type": "string" },
+        "username": { "type": "string" },
+        "tagline": { "type": "string" },
+        "primaryColorHex": { "type": "string" },
+        "accentColorHex": { "type": "string" },
+        "backgroundColorHex": { "type": "string" },
+        "watermarkPosition": { "type": "string", "enum": ["BOTTOM_RIGHT", "BOTTOM_CENTER", "TOP_RIGHT"] },
+        "watermarkOpacity": { "type": "number" },
+        "defaultDisclaimer": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "brandName",
+        "username",
+        "tagline",
+        "primaryColorHex",
+        "accentColorHex",
+        "backgroundColorHex",
+        "watermarkPosition",
+        "watermarkOpacity",
+        "defaultDisclaimer",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TrendItem": {
+      "title": "TrendItem",
+      "description": "AI-researched original trading content trend & hook recommendation.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "topic": { "type": "string" },
+        "formatType": { "type": "string", "enum": ["REEL", "POST", "CAROUSEL", "STORY"] },
+        "hookIdea": { "type": "string" },
+        "angleDescription": { "type": "string" },
+        "retentionScore": { "type": "integer" },
+        "savePotential": { "type": "string", "enum": ["HIGH", "MEDIUM", "STEADY"] },
+        "duplicateWarning": { "type": "boolean" },
+        "sourceNote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "topic",
+        "formatType",
+        "hookIdea",
+        "angleDescription",
+        "retentionScore",
+        "savePotential",
+        "duplicateWarning",
+        "sourceNote",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PublishLog": {
+      "title": "PublishLog",
+      "description": "Audit log entry for Meta Instagram OAuth, container upload, publishing, retries, and rate limits.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "contentItemId": { "type": "string" },
+        "contentTitle": { "type": "string" },
+        "contentType": { "type": "string" },
+        "action": { "type": "string" },
+        "status": { "type": "string", "enum": ["SUCCESS", "WARNING", "ERROR", "INFO"] },
+        "message": { "type": "string" },
+        "httpCode": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "contentItemId",
+        "contentTitle",
+        "contentType",
+        "action",
+        "status",
+        "message",
+        "httpCode",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner workspace profile and automation configuration."
+    },
+    "/users/{userId}/content_items/{itemId}": {
+      "schema": { "$ref": "#/entities/ContentItem" },
+      "description": "Owner-scoped trading Reels, Posts, Carousels, and Stories."
+    },
+    "/users/{userId}/brand_kit/{kitId}": {
+      "schema": { "$ref": "#/entities/BrandKit" },
+      "description": "Owner brand kit configuration for @tradewithnoor111."
+    },
+    "/users/{userId}/trends/{trendId}": {
+      "schema": { "$ref": "#/entities/TrendItem" },
+      "description": "Owner-scoped trading trend research items."
+    },
+    "/users/{userId}/publish_logs/{logId}": {
+      "schema": { "$ref": "#/entities/PublishLog" },
+      "description": "Owner-scoped Meta Instagram API and queue audit logs."
+    }
+  }
+}

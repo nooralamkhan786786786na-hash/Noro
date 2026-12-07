@@ -1,0 +1,314 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HARDENED HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidLanguage(lang) {
+      return lang in ['ENGLISH', 'HINDI', 'ROMAN_HINDI'];
+    }
+
+    function isValidVoiceGender(gender) {
+      return gender in ['FEMALE', 'MALE'];
+    }
+
+    function isValidContentType(ct) {
+      return ct in ['REEL', 'POST', 'CAROUSEL', 'STORY'];
+    }
+
+    function isValidContentStatus(st) {
+      return st in ['DRAFT', 'APPROVED', 'SCHEDULED', 'PUBLISHING', 'PUBLISHED', 'FAILED', 'PAUSED'];
+    }
+
+    // --- ENTITY VALIDATION BLUEPRINTS ---
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.email is string && data.email.size() <= 200 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+             data.instagramHandle is string && data.instagramHandle.size() >= 2 && data.instagramHandle.size() <= 64 &&
+             data.niche is string && data.niche.size() >= 3 && data.niche.size() <= 100 &&
+             data.dailyPostTarget is int && data.dailyPostTarget >= 1 && data.dailyPostTarget <= 10 &&
+             data.automationPaused is bool &&
+             isValidLanguage(data.preferredLanguage) &&
+             isValidVoiceGender(data.preferredVoiceGender);
+    }
+
+    function isValidContentItem(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             isValidContentType(data.contentType) &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 80 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             data.hook is string && data.hook.size() <= 300 &&
+             data.scriptOrBody is string && data.scriptOrBody.size() <= 8000 &&
+             data.visualDirection is string && data.visualDirection.size() <= 4000 &&
+             data.slides is list && data.slides.size() <= 15 &&
+             (data.slides.size() == 0 || data.slides[0] is string) &&
+             data.caption is string && data.caption.size() <= 2500 &&
+             data.hashtags is list && data.hashtags.size() <= 35 &&
+             (data.hashtags.size() == 0 || data.hashtags[0] is string) &&
+             isValidLanguage(data.language) &&
+             isValidVoiceGender(data.voiceGender) &&
+             data.musicSuggestion is string && data.musicSuggestion.size() <= 200 &&
+             data.transitionStyle is string && data.transitionStyle.size() <= 200 &&
+             data.coverTitle is string && data.coverTitle.size() <= 160 &&
+             data.ctaText is string && data.ctaText.size() <= 240 &&
+             data.riskDisclaimer is string && data.riskDisclaimer.size() <= 400 &&
+             isValidContentStatus(data.status) &&
+             data.scheduledEpochMs is int && data.scheduledEpochMs >= 0 &&
+             data.bestTimeLabel is string && data.bestTimeLabel.size() <= 64 &&
+             data.retryCount is int && data.retryCount >= 0 && data.retryCount <= 10 &&
+             (!('renderedMediaPath' in data) || (data.renderedMediaPath is string && data.renderedMediaPath.size() <= 500)) &&
+             (!('igContainerId' in data) || (data.igContainerId is string && data.igContainerId.size() <= 128)) &&
+             (!('igMediaId' in data) || (data.igMediaId is string && data.igMediaId.size() <= 128)) &&
+             (!('publishError' in data) || (data.publishError is string && data.publishError.size() <= 500));
+    }
+
+    function isValidBrandKit(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.brandName is string && data.brandName.size() >= 1 && data.brandName.size() <= 64 &&
+             data.username is string && data.username.size() >= 2 && data.username.size() <= 64 &&
+             data.tagline is string && data.tagline.size() <= 160 &&
+             data.primaryColorHex is string && data.primaryColorHex.size() >= 4 && data.primaryColorHex.size() <= 16 &&
+             data.accentColorHex is string && data.accentColorHex.size() >= 4 && data.accentColorHex.size() <= 16 &&
+             data.backgroundColorHex is string && data.backgroundColorHex.size() >= 4 && data.backgroundColorHex.size() <= 16 &&
+             data.watermarkPosition in ['BOTTOM_RIGHT', 'BOTTOM_CENTER', 'TOP_RIGHT'] &&
+             data.watermarkOpacity is number && data.watermarkOpacity >= 0.1 && data.watermarkOpacity <= 1.0 &&
+             data.defaultDisclaimer is string && data.defaultDisclaimer.size() <= 400;
+    }
+
+    function isValidTrendItem(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.topic is string && data.topic.size() >= 1 && data.topic.size() <= 160 &&
+             isValidContentType(data.formatType) &&
+             data.hookIdea is string && data.hookIdea.size() >= 1 && data.hookIdea.size() <= 300 &&
+             data.angleDescription is string && data.angleDescription.size() <= 2000 &&
+             data.retentionScore is int && data.retentionScore >= 0 && data.retentionScore <= 100 &&
+             data.savePotential in ['HIGH', 'MEDIUM', 'STEADY'] &&
+             data.duplicateWarning is bool &&
+             data.sourceNote is string && data.sourceNote.size() <= 300;
+    }
+
+    function isValidPublishLog(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.contentItemId is string && data.contentItemId.size() <= 128 &&
+             data.contentTitle is string && data.contentTitle.size() <= 160 &&
+             data.contentType is string && data.contentType.size() <= 32 &&
+             data.action is string && data.action.size() >= 1 && data.action.size() <= 64 &&
+             data.status in ['SUCCESS', 'WARNING', 'ERROR', 'INFO'] &&
+             data.message is string && data.message.size() <= 1000 &&
+             data.httpCode is int && data.httpCode >= 0 && data.httpCode <= 999;
+    }
+
+    // --- COLLECTION RULES ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'email', 'displayName', 'instagramHandle', 'niche',
+                         'dailyPostTarget', 'automationPaused', 'preferredLanguage',
+                         'preferredVoiceGender', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'email', 'displayName', 'instagramHandle', 'niche',
+                         'dailyPostTarget', 'automationPaused', 'preferredLanguage',
+                         'preferredVoiceGender', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       (
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'displayName', 'instagramHandle', 'dailyPostTarget',
+                           'automationPaused', 'preferredLanguage', 'preferredVoiceGender', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if false;
+
+      // Content items (Reels, Posts, Carousels, Stories)
+      match /content_items/{itemId} {
+        allow get: if isOwner(userId) && isValidId(itemId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(itemId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'contentType', 'category', 'title', 'hook',
+                           'scriptOrBody', 'visualDirection', 'slides', 'caption',
+                           'hashtags', 'language', 'voiceGender', 'musicSuggestion',
+                           'transitionStyle', 'coverTitle', 'ctaText', 'riskDisclaimer',
+                           'status', 'scheduledEpochMs', 'bestTimeLabel', 'retryCount',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'contentType', 'category', 'title', 'hook',
+                           'scriptOrBody', 'visualDirection', 'slides', 'caption',
+                           'hashtags', 'language', 'voiceGender', 'musicSuggestion',
+                           'transitionStyle', 'coverTitle', 'ctaText', 'riskDisclaimer',
+                           'status', 'scheduledEpochMs', 'bestTimeLabel', 'renderedMediaPath',
+                           'igContainerId', 'igMediaId', 'publishError', 'retryCount',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidContentItem(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(itemId) &&
+                         isValidContentItem(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         existing().status != 'PUBLISHED' &&
+                         (
+                           // Action 1: Creative edit / regeneration
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'category', 'title', 'hook', 'scriptOrBody', 'visualDirection',
+                             'slides', 'caption', 'hashtags', 'language', 'voiceGender',
+                             'musicSuggestion', 'transitionStyle', 'coverTitle', 'ctaText',
+                             'riskDisclaimer', 'renderedMediaPath', 'updatedAt'
+                           ]) ||
+                           // Action 2: Approval / Scheduling / Pause / Resume / Queue transition
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'status', 'scheduledEpochMs', 'bestTimeLabel', 'igContainerId',
+                             'igMediaId', 'publishError', 'retryCount', 'renderedMediaPath', 'updatedAt'
+                           ])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(itemId);
+      }
+
+      // Brand Kit
+      match /brand_kit/{kitId} {
+        allow get: if isOwner(userId) && isValidId(kitId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(kitId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'brandName', 'username', 'tagline',
+                           'primaryColorHex', 'accentColorHex', 'backgroundColorHex',
+                           'watermarkPosition', 'watermarkOpacity', 'defaultDisclaimer',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'brandName', 'username', 'tagline',
+                           'primaryColorHex', 'accentColorHex', 'backgroundColorHex',
+                           'watermarkPosition', 'watermarkOpacity', 'defaultDisclaimer',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidBrandKit(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(kitId) &&
+                         isValidBrandKit(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'brandName', 'username', 'tagline',
+                           'primaryColorHex', 'accentColorHex', 'backgroundColorHex',
+                           'watermarkPosition', 'watermarkOpacity', 'defaultDisclaimer',
+                           'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(kitId);
+      }
+
+      // Trend Research items
+      match /trends/{trendId} {
+        allow get: if isOwner(userId) && isValidId(trendId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(trendId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'topic', 'formatType', 'hookIdea', 'angleDescription',
+                           'retentionScore', 'savePotential', 'duplicateWarning', 'sourceNote',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'topic', 'formatType', 'hookIdea', 'angleDescription',
+                           'retentionScore', 'savePotential', 'duplicateWarning', 'sourceNote',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidTrendItem(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(trendId) &&
+                         isValidTrendItem(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'topic', 'formatType', 'hookIdea', 'angleDescription',
+                           'retentionScore', 'savePotential', 'duplicateWarning', 'sourceNote',
+                           'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(trendId);
+      }
+
+      // Publishing & OAuth Audit Logs (append-only; cannot be edited)
+      match /publish_logs/{logId} {
+        allow get: if isOwner(userId) && isValidId(logId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(logId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'contentItemId', 'contentTitle', 'contentType',
+                           'action', 'status', 'message', 'httpCode', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'contentItemId', 'contentTitle', 'contentType',
+                           'action', 'status', 'message', 'httpCode', 'createdAt'
+                         ]) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         isValidPublishLog(incoming());
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(logId);
+      }
+    }
+  }
+}
