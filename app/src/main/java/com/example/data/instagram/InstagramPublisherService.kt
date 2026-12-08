@@ -19,9 +19,10 @@ sealed interface PublishOutcome {
 }
 
 class InstagramPublisherService(
-    private val api: InstagramGraphApi = InstagramGraphApi.create(),
+    apiOverride: InstagramGraphApi? = null,
     private val repository: StudioRepository
 ) {
+    private val api: InstagramGraphApi by lazy { apiOverride ?: InstagramGraphApi.create() }
     /**
      * Publishes an approved/scheduled ContentItem using the official Meta Instagram Graph API v21.0.
      * - For REELS: Supports direct binary Resumable Upload (`upload_type=resumable` -> `rupload.facebook.com`)

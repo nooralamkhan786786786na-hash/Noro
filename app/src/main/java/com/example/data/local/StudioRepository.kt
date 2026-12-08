@@ -103,8 +103,8 @@ class StudioRepository(
     fun observePublishLogs(): Flow<List<PublishLog>> =
         dao.observePublishLogs().map { list -> list.map { it.toDomain() } }.flowOn(Dispatchers.IO)
 
-    suspend fun createContentItem(item: ContentItem): Result<String> {
-        return try {
+    suspend fun createContentItem(item: ContentItem): Result<String> = withContext(Dispatchers.IO) {
+        return@withContext try {
             val id = item.id.ifBlank { UUID.randomUUID().toString() }
             val now = System.currentTimeMillis()
             val entity = ContentItemEntity(
@@ -158,10 +158,10 @@ class StudioRepository(
         coverTitle: String,
         ctaText: String,
         renderedMediaPath: String? = null
-    ): Result<Unit> {
-        return try {
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        return@withContext try {
             val existing = dao.getContentItemById(itemId)
-                ?: return Result.failure(IllegalStateException("Content item not found."))
+                ?: return@withContext Result.failure(IllegalStateException("Content item not found."))
             dao.upsertContentItem(
                 existing.copy(
                     title = title.ifBlank { "Untitled Trading Asset" }.take(160),
@@ -195,10 +195,10 @@ class StudioRepository(
         publishError: String? = null,
         retryCount: Long? = null,
         renderedMediaPath: String? = null
-    ): Result<Unit> {
-        return try {
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        return@withContext try {
             val existing = dao.getContentItemById(itemId)
-                ?: return Result.failure(IllegalStateException("Content item not found."))
+                ?: return@withContext Result.failure(IllegalStateException("Content item not found."))
             dao.upsertContentItem(
                 existing.copy(
                     status = status.name,
@@ -220,8 +220,8 @@ class StudioRepository(
         }
     }
 
-    suspend fun deleteContentItem(itemId: String): Result<Unit> {
-        return try {
+    suspend fun deleteContentItem(itemId: String): Result<Unit> = withContext(Dispatchers.IO) {
+        return@withContext try {
             dao.deleteContentItemById(itemId)
             Result.success(Unit)
         } catch (e: CancellationException) {
@@ -240,8 +240,8 @@ class StudioRepository(
         autoRenderReels: Boolean,
         preferredLanguage: StudioLanguage,
         preferredVoiceGender: VoiceGender
-    ): Result<Unit> {
-        return try {
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        return@withContext try {
             ensureWorkspaceInitialized()
             val existing = dao.getUserProfileOnce() ?: UserProfileEntity()
             dao.upsertUserProfile(
@@ -265,7 +265,7 @@ class StudioRepository(
         }
     }
 
-    suspend fun markAutopilotRun(timestampMs: Long = System.currentTimeMillis()) {
+    suspend fun markAutopilotRun(timestampMs: Long = System.currentTimeMillis()) = withContext(Dispatchers.IO) {
         ensureWorkspaceInitialized()
         val existing = dao.getUserProfileOnce() ?: UserProfileEntity()
         dao.upsertUserProfile(
@@ -286,8 +286,8 @@ class StudioRepository(
         watermarkPosition: WatermarkPosition,
         watermarkOpacity: Double,
         defaultDisclaimer: String
-    ): Result<Unit> {
-        return try {
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        return@withContext try {
             ensureWorkspaceInitialized()
             val existing = dao.getBrandKitOnce()
             val now = System.currentTimeMillis()
@@ -316,8 +316,8 @@ class StudioRepository(
         }
     }
 
-    suspend fun saveTrendItems(trends: List<TrendItem>): Result<Unit> {
-        return try {
+    suspend fun saveTrendItems(trends: List<TrendItem>): Result<Unit> = withContext(Dispatchers.IO) {
+        return@withContext try {
             val now = System.currentTimeMillis()
             val entities = trends.take(10).map { t ->
                 TrendItemEntity(
@@ -344,8 +344,8 @@ class StudioRepository(
         }
     }
 
-    suspend fun deleteTrendItem(trendId: String): Result<Unit> {
-        return try {
+    suspend fun deleteTrendItem(trendId: String): Result<Unit> = withContext(Dispatchers.IO) {
+        return@withContext try {
             dao.deleteTrendById(trendId)
             Result.success(Unit)
         } catch (e: CancellationException) {
@@ -363,8 +363,8 @@ class StudioRepository(
         status: String,
         message: String,
         httpCode: Long = 200L
-    ): Result<Unit> {
-        return try {
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        return@withContext try {
             val safeStatus = if (status in listOf("SUCCESS", "WARNING", "ERROR", "INFO")) status else "INFO"
             dao.insertPublishLog(
                 PublishLogEntity(

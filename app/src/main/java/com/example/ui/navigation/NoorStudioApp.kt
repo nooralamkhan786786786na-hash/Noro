@@ -1,10 +1,15 @@
 package com.example.ui.navigation
 
 import android.Manifest
+import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.core.content.ContextCompat
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -150,7 +155,13 @@ fun NoorStudioApp(
 
     LaunchedEffect(Unit) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            notificationPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            val granted = ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+            if (!granted) {
+                notificationPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
         }
     }
 
@@ -182,16 +193,21 @@ fun NoorStudioApp(
         Brush.verticalGradient(listOf(Color(0xFF14082C), ObsidianVoid))
     }
 
-    val navigateTo: (StudioRoute) -> Unit = { target ->
-        navController.navigate(target.route) {
-            popUpTo(navController.graph.findStartDestination().id) {
-                saveState = true
+    val navigateTo: (StudioRoute) -> Unit = remember(navController, drawerState, scope) {
+        { target ->
+            navController.navigate(target.route) {
+                popUpTo(navController.graph.findStartDestination().id) {
+                    saveState = true
+                }
+                launchSingleTop = true
+                restoreState = true
             }
-            launchSingleTop = true
-            restoreState = true
+            if (drawerState.isOpen) {
+                scope.launch { drawerState.close() }
+            }
         }
-        scope.launch { drawerState.close() }
     }
+    val groupedRoutes = remember { StudioRoute.entries.groupBy { it.group } }
 
     if (currentRoute != StudioRoute.DASHBOARD) {
         BackHandler {
@@ -232,7 +248,7 @@ fun NoorStudioApp(
                     }
                     HorizontalDivider(color = VioletBorder, modifier = Modifier.padding(vertical = 8.dp))
 
-                    StudioRoute.entries.groupBy { it.group }.forEach { (groupName, routes) ->
+                    groupedRoutes.forEach { (groupName, routes) ->
                         Text(
                             text = groupName.uppercase(),
                             style = MaterialTheme.typography.labelSmall,
@@ -351,7 +367,11 @@ fun NoorStudioApp(
                     ) {
                         NavHost(
                             navController = navController,
-                            startDestination = StudioRoute.DASHBOARD.route
+                            startDestination = StudioRoute.DASHBOARD.route,
+                            enterTransition = { fadeIn(animationSpec = tween(140)) },
+                            exitTransition = { fadeOut(animationSpec = tween(110)) },
+                            popEnterTransition = { fadeIn(animationSpec = tween(140)) },
+                            popExitTransition = { fadeOut(animationSpec = tween(110)) }
                         ) {
                             composable(StudioRoute.DASHBOARD.route) {
                                 val userProfileState by viewModel.userProfileState.collectAsStateWithLifecycle()

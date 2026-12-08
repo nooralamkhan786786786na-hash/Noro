@@ -16,9 +16,14 @@ import com.example.data.model.MetaPermissionRequirement
 import com.example.data.model.StudioCatalog
 import com.example.data.model.TopMediaInsight
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.util.UUID
 
@@ -27,8 +32,9 @@ private val Context.instagramDataStore by preferencesDataStore(name = "instagram
 
 class InstagramOAuthManager(
     private val context: Context,
-    private val api: InstagramGraphApi = InstagramGraphApi.create()
+    apiOverride: InstagramGraphApi? = null
 ) {
+    private val api: InstagramGraphApi by lazy { apiOverride ?: InstagramGraphApi.create() }
     private object Keys {
         val CONNECTED = booleanPreferencesKey("connected")
         val META_APP_ID = stringPreferencesKey("meta_app_id")
@@ -274,34 +280,35 @@ class InstagramOAuthManager(
             val mediaResp = api.getRecentMedia(igUserId = profile.id, accessToken = state.accessToken)
             val mediaItems = mediaResp.body()?.data.orEmpty()
 
-            var totalReach = 0
-            var totalShares = 0
-            var totalSaves = 0
-            val topMedia = mediaItems.take(8).map { item ->
-                val insightsResp = runCatching {
-                    api.getMediaInsights(igMediaId = item.id, accessToken = state.accessToken)
-                }.getOrNull()
-                val insightMap = insightsResp?.body()?.data.orEmpty()
-                    .associate { it.name to (it.values.firstOrNull()?.value ?: 0) }
-                val reach = insightMap["reach"] ?: 0
-                val shares = insightMap["shares"] ?: 0
-                val saved = insightMap["saved"] ?: 0
-                totalReach += reach
-                totalShares += shares
-                totalSaves += saved
+            val topMedia = coroutineScope {
+                mediaItems.take(8).map { item ->
+                    async(Dispatchers.IO) {
+                        val insightsResp = runCatching {
+                            api.getMediaInsights(igMediaId = item.id, accessToken = state.accessToken)
+                        }.getOrNull()
+                        val insightMap = insightsResp?.body()?.data.orEmpty()
+                            .associate { it.name to (it.values.firstOrNull()?.value ?: 0) }
+                        val reach = insightMap["reach"] ?: 0
+                        val shares = insightMap["shares"] ?: 0
+                        val saved = insightMap["saved"] ?: 0
 
-                TopMediaInsight(
-                    id = item.id,
-                    caption = item.caption?.take(100) ?: "$handle post",
-                    mediaType = item.mediaType ?: "REEL",
-                    mediaUrl = item.thumbnailUrl ?: item.mediaUrl.orEmpty(),
-                    viewsOrReach = reach,
-                    likes = item.likeCount ?: (insightMap["likes"] ?: 0),
-                    comments = item.commentsCount ?: (insightMap["comments"] ?: 0),
-                    shares = shares,
-                    saves = saved
-                )
+                        TopMediaInsight(
+                            id = item.id,
+                            caption = item.caption?.take(100) ?: "$handle post",
+                            mediaType = item.mediaType ?: "REEL",
+                            mediaUrl = item.thumbnailUrl ?: item.mediaUrl.orEmpty(),
+                            viewsOrReach = reach,
+                            likes = item.likeCount ?: (insightMap["likes"] ?: 0),
+                            comments = item.commentsCount ?: (insightMap["comments"] ?: 0),
+                            shares = shares,
+                            saves = saved
+                        )
+                    }
+                }.awaitAll()
             }
+            val totalReach = topMedia.sumOf { it.viewsOrReach }
+            val totalShares = topMedia.sumOf { it.shares }
+            val totalSaves = topMedia.sumOf { it.saves }
 
             val totalLikes = topMedia.sumOf { it.likes }
             val totalComments = topMedia.sumOf { it.comments }
